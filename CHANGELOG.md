@@ -3,6 +3,57 @@
 Managed by [release-please](https://github.com/googleapis/release-please).
 Do not edit manually — use Conventional Commits in PR titles.
 
+## [1.3.0] - 2026-12-07
+
+> Numbered 1.3.0 rather than 1.1.0: 1.1.0 and 1.2.x are already released.
+
+### Added (Kumar Abhinav review — Priority Fix)
+- **BucketOwnerEnforced**: New aws_s3_bucket_ownership_controls resource
+  disables ACLs by default. Control via object_ownership variable
+  (BucketOwnerEnforced / BucketOwnerPreferred / ObjectWriter).
+  check "acls_disabled" fires when ACLs are enabled.
+- **TLS 1.2 floor**: DenyWeakTLS statement added to the managed bucket
+  policy using s3:TlsVersion NumericLessThan 1.2 (PCI-DSS 4.2.1). The existing
+  DenyNonTLS (aws:SecureTransport) statement is kept.
+- **OPA policy**: policies/s3.rego enforces versioning, encryption, the full
+  public access block, and tags, with tests in policies/s3_test.rego.
+  Rules evaluate the standalone resources the module creates
+  (aws_s3_bucket_versioning, aws_s3_bucket_public_access_block,
+  aws_s3_bucket_server_side_encryption_configuration), not the inline
+  aws_s3_bucket attributes, which this module does not set.
+- Moved .opa/s3.rego → policies/s3.rego (consistent with other modules) and
+  migrated it to rego.v1 syntax with `package s3` (was `package main`; run
+  conftest with `--namespace s3`). New rules: versioning enabled,
+  ignore_public_acls, restrict_public_buckets, and a missing default
+  encryption rule. DSSE-KMS (`aws:kms:dsse`) is accepted alongside
+  `aws:kms`. All attribute access uses object.get, so absent attributes are
+  denied instead of silently passing. The force_destroy `warn` rule is kept.
+  The old policy had no ManagedBy = "terraform" value check to update. The
+  policy is not wired into CI; the shared conftest job loads only the central
+  policy pack.
+
+### Changed
+- Deleted provider.tf (modules must not declare providers). Any CI job that
+  ran `terraform plan` at the module root relied on it and must plan
+  examples/complete instead, which keeps its own provider block.
+- Provider version updated to >= 6.44, < 7.0.
+- Terraform version updated to >= 1.11.0. CI raised to 1.11.4, and so are the
+  architecture-diagram and integration workflows (they pinned 1.9.5, which
+  would no longer satisfy the module). Examples aligned to the same
+  constraints.
+- Tag values fixed: ManagedBy = "devotica-terraform" and
+  Module = "terraform-aws-s3" (was "terraform" / "devotica-labs/s3/aws").
+  The merge already placed module tags last, so var.tags still cannot
+  override them.
+
+### Tests
+- Added mock provider source file (tests/mocks/aws.tfmock.hcl), with mocks for
+  every resource type in main.tf.
+- Added tests: ownership_controls_created_by_default,
+  module_tags_cannot_be_overridden, acls_disabled_check_fires_on_object_writer,
+  object_ownership_override_applied, object_ownership_rejects_invalid_value,
+  bucket_policy_enforces_tls_1_2.
+
 ## [1.2.1](https://github.com/devotica-labs/terraform-aws-s3/compare/v1.2.0...v1.2.1) (2026-06-24)
 
 

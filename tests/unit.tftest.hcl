@@ -1,16 +1,9 @@
 # Unit tests — plan only, no AWS credentials needed
-# Mock provider so tests run in CI without OIDC
+# Mock provider so tests run in CI without OIDC. Mock values live in
+# tests/mocks/aws.tfmock.hcl.
 
 mock_provider "aws" {
-  mock_data "aws_caller_identity" {
-    defaults = { account_id = "123456789012" }
-  }
-  mock_data "aws_partition" {
-    defaults = { partition = "aws" }
-  }
-  mock_data "aws_region" {
-    defaults = { name = "ap-south-1" }
-  }
+  source = "./tests/mocks"
 }
 
 variables {
@@ -134,5 +127,88 @@ run "logging_when_target_set" {
   assert {
     condition     = length(aws_s3_bucket_logging.this) == 1
     error_message = "logging must be created when logging_target_bucket is set"
+  }
+}
+
+# Test 11: ACLs disabled by default
+run "ownership_controls_created_by_default" {
+  command = plan
+  assert {
+    condition     = aws_s3_bucket_ownership_controls.this.rule[0].object_ownership == "BucketOwnerEnforced"
+    error_message = "Ownership controls must default to BucketOwnerEnforced."
+  }
+}
+
+# Test 12: Module tags win over caller tags
+run "module_tags_cannot_be_overridden" {
+  command = plan
+  variables {
+    tags = {
+      ManagedBy = "attacker"
+      Module    = "attacker"
+      custom    = "my-value"
+    }
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["ManagedBy"] == "devotica-terraform"
+    error_message = "ManagedBy tag must not be overridable by var.tags."
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["Module"] == "terraform-aws-s3"
+    error_message = "Module tag must not be overridable by var.tags."
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["custom"] == "my-value"
+    error_message = "Custom caller tags must pass through."
+  }
+}
+
+# Test 13: Advisory check fires when ACLs are re-enabled
+run "acls_disabled_check_fires_on_object_writer" {
+  command = plan
+  variables {
+    object_ownership = "ObjectWriter"
+  }
+  expect_failures = [check.acls_disabled]
+}
+
+# Test 14: Legacy ownership value is passed through (check still warns)
+run "object_ownership_override_applied" {
+  command = plan
+  variables {
+    object_ownership = "BucketOwnerPreferred"
+  }
+  assert {
+    condition     = aws_s3_bucket_ownership_controls.this.rule[0].object_ownership == "BucketOwnerPreferred"
+    error_message = "object_ownership must be passed through to the ownership controls."
+  }
+  expect_failures = [check.acls_disabled]
+}
+
+# Test 15: Invalid ownership value refused
+run "object_ownership_rejects_invalid_value" {
+  command = plan
+  variables {
+    object_ownership = "BucketOwnerOnly"
+  }
+  expect_failures = [var.object_ownership]
+}
+
+# Test 16: Bucket policy keeps DenyNonTLS and adds the TLS 1.2 floor.
+# The policy JSON comes from a mocked data source, so the statement inputs are
+# asserted on the data source itself.
+run "bucket_policy_enforces_tls_1_2" {
+  command = plan
+  assert {
+    condition     = toset([for st in data.aws_iam_policy_document.tls_only.statement : st.sid]) == toset(["DenyNonTLS", "DenyWeakTLS"])
+    error_message = "Bucket policy must contain both DenyNonTLS and DenyWeakTLS."
+  }
+  assert {
+    condition = anytrue([
+      for st in data.aws_iam_policy_document.tls_only.statement : st.sid == "DenyWeakTLS" && st.effect == "Deny" && anytrue([
+        for c in st.condition : c.test == "NumericLessThan" && c.variable == "s3:TlsVersion" && toset(c.values) == toset(["1.2"])
+      ])
+    ])
+    error_message = "DenyWeakTLS must deny s3:TlsVersion NumericLessThan 1.2."
   }
 }

@@ -1,9 +1,13 @@
 locals {
-  # Tag map merged on every resource
-  tags = merge(var.tags, {
-    ManagedBy = "terraform"
-    Module    = "devotica-labs/s3/aws"
-  })
+  # Tag map merged on every resource. Module tags are merged last so
+  # var.tags cannot override them.
+  tags = merge(
+    var.tags,
+    {
+      ManagedBy = "devotica-terraform"
+      Module    = "terraform-aws-s3"
+    }
+  )
 
   # Lifecycle rules are only meaningful when versioning is on
   versioning_status = var.versioning_enabled ? "Enabled" : "Suspended"

@@ -6,8 +6,9 @@
 #   - SSE-KMS encryption (no plaintext, ever)
 #   - S3 Bucket Keys (cost optimisation, 99% KMS call reduction)
 #   - Public access fully blocked (all 4 settings)
+#   - ACLs disabled (BucketOwnerEnforced)
 #   - Versioning enabled
-#   - TLS-only bucket policy
+#   - TLS-only bucket policy with a TLS 1.2 floor
 #   - Server access logging (when target bucket provided)
 # ---------------------------------------------------------------------------
 
@@ -41,6 +42,30 @@ resource "aws_s3_bucket_public_access_block" "this" {
 }
 
 # ---------------------------------------------------------------------------
+# Object ownership — BucketOwnerEnforced disables ACLs, so access is governed
+# by IAM and the bucket policy only (no silent cross-account ACL grants).
+# ---------------------------------------------------------------------------
+
+resource "aws_s3_bucket_ownership_controls" "this" {
+  bucket = aws_s3_bucket.this.id
+
+  rule {
+    object_ownership = var.object_ownership
+  }
+}
+
+check "acls_disabled" {
+  assert {
+    condition     = var.object_ownership == "BucketOwnerEnforced"
+    error_message = <<-EOT
+      Security advisory: object_ownership is not BucketOwnerEnforced.
+      ACLs are enabled. Ensure cross-account access is intentional and
+      documented. BucketOwnerEnforced is the secure default.
+    EOT
+  }
+}
+
+# ---------------------------------------------------------------------------
 # SSE-KMS encryption — customer-managed key required
 # OPA policy 03_encryption_required.rego enforces this in CI
 # ---------------------------------------------------------------------------
@@ -71,7 +96,8 @@ resource "aws_s3_bucket_versioning" "this" {
 }
 
 # ---------------------------------------------------------------------------
-# Bucket policy — deny non-TLS requests (CIS AWS 2.1.2)
+# Bucket policy — deny non-TLS requests (CIS AWS 2.1.2) and TLS below 1.2
+# (PCI-DSS 4.2.1, RBI CSF). aws:SecureTransport alone still admits TLS 1.0/1.1.
 # ---------------------------------------------------------------------------
 
 data "aws_iam_policy_document" "tls_only" {
@@ -95,6 +121,30 @@ data "aws_iam_policy_document" "tls_only" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["false"]
+    }
+  }
+
+  statement {
+    sid    = "DenyWeakTLS"
+    effect = "Deny"
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    actions = ["s3:*"]
+
+    resources = [
+      aws_s3_bucket.this.arn,
+      "${aws_s3_bucket.this.arn}/*",
+    ]
+
+    # s3:TlsVersion is the S3-specific condition key for the negotiated TLS version.
+    condition {
+      test     = "NumericLessThan"
+      variable = "s3:TlsVersion"
+      values   = ["1.2"]
     }
   }
 }

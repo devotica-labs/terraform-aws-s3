@@ -1,7 +1,7 @@
 # terraform-aws-s3
 
 Production-grade AWS S3 bucket module — SSE-KMS encryption, public access
-blocked, versioning, TLS-only policy, lifecycle, access logging, CORS,
+blocked, ACLs disabled, versioning, TLS-only policy (TLS 1.2 floor), lifecycle, access logging, CORS,
 Object Lock (WORM), and cross-region replication.
 
 Part of the [Devotica Terraform module catalog](https://registry.terraform.io/modules/devotica-labs).
@@ -28,6 +28,8 @@ Part of the [Devotica Terraform module catalog](https://registry.terraform.io/mo
 | S3 Bucket Keys | ✅ Enabled | Cost saving — 99% KMS API reduction |
 | Public access blocked | ✅ All 4 settings | CIS AWS Foundations 2.1.1 |
 | TLS-only bucket policy | ✅ Always enforced | CIS AWS Foundations 2.1.2 |
+| TLS 1.2 minimum (`s3:TlsVersion`) | ✅ Always enforced | PCI-DSS 4.2.1, RBI CSF |
+| ACLs disabled (BucketOwnerEnforced) | ✅ Default (`object_ownership`) | AWS S3 security best practice |
 | Versioning | ✅ Enabled | RBI audit trail, SOC 2 CC6.1 |
 | force_destroy | ❌ false | Data protection — never deletable by accident |
 
@@ -155,18 +157,18 @@ module "s3_bucket" {
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.6.0, < 2.0.0 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | ~> 6.44 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.44, < 7.0 |
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_aws"></a> [aws](#provider\_aws) | ~> 6.44 |
+| ---- | ------- |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [aws_iam_role.replication](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.replication](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_s3_bucket.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
@@ -176,6 +178,7 @@ module "s3_bucket" {
 | [aws_s3_bucket_logging.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
 | [aws_s3_bucket_notification.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_notification) | resource |
 | [aws_s3_bucket_object_lock_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_object_lock_configuration) | resource |
+| [aws_s3_bucket_ownership_controls.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
 | [aws_s3_bucket_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
 | [aws_s3_bucket_public_access_block.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
 | [aws_s3_bucket_replication_configuration.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_replication_configuration) | resource |
@@ -184,7 +187,7 @@ module "s3_bucket" {
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_kms_key_arn"></a> [kms\_key\_arn](#input\_kms\_key\_arn) | ARN of the KMS key to use for SSE-KMS encryption. Required — no plaintext S3 in fintech. | `string` | n/a | yes |
 | <a name="input_name"></a> [name](#input\_name) | Logical name for the bucket. Used as bucket name and resource prefix. | `string` | n/a | yes |
 | <a name="input_bucket_key_enabled"></a> [bucket\_key\_enabled](#input\_bucket\_key\_enabled) | Enable S3 Bucket Keys to reduce KMS API calls and costs by up to 99%. | `bool` | `true` | no |
@@ -200,6 +203,7 @@ module "s3_bucket" {
 | <a name="input_object_lock_days"></a> [object\_lock\_days](#input\_object\_lock\_days) | Number of days for Object Lock default retention. 0 means no default retention period. | `number` | `0` | no |
 | <a name="input_object_lock_enabled"></a> [object\_lock\_enabled](#input\_object\_lock\_enabled) | Enable S3 Object Lock (WORM). Cannot be disabled after bucket creation. Required for some RBI/SEBI audit mandates. | `bool` | `false` | no |
 | <a name="input_object_lock_mode"></a> [object\_lock\_mode](#input\_object\_lock\_mode) | Object Lock retention mode: GOVERNANCE (admin can override) or COMPLIANCE (no override, ever). | `string` | `"GOVERNANCE"` | no |
+| <a name="input_object_ownership"></a> [object\_ownership](#input\_object\_ownership) | Object ownership rule. BucketOwnerEnforced disables ACLs (recommended). Set BucketOwnerPreferred or ObjectWriter only for legacy cross-account ACL workflows. | `string` | `"BucketOwnerEnforced"` | no |
 | <a name="input_replication_destination_bucket_arn"></a> [replication\_destination\_bucket\_arn](#input\_replication\_destination\_bucket\_arn) | ARN of the destination bucket for cross-region replication. | `string` | `""` | no |
 | <a name="input_replication_destination_kms_key_arn"></a> [replication\_destination\_kms\_key\_arn](#input\_replication\_destination\_kms\_key\_arn) | ARN of the KMS key in the destination region for encrypted replication. | `string` | `""` | no |
 | <a name="input_replication_enabled"></a> [replication\_enabled](#input\_replication\_enabled) | Enable cross-region replication to a DR bucket. Required for RBI data durability mandates in prod. | `bool` | `false` | no |
@@ -210,7 +214,7 @@ module "s3_bucket" {
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_bucket_arn"></a> [bucket\_arn](#output\_bucket\_arn) | ARN of the S3 bucket. |
 | <a name="output_bucket_domain_name"></a> [bucket\_domain\_name](#output\_bucket\_domain\_name) | Bucket domain name — e.g. bucket.s3.amazonaws.com. |
 | <a name="output_bucket_hosted_zone_id"></a> [bucket\_hosted\_zone\_id](#output\_bucket\_hosted\_zone\_id) | Route 53 hosted zone ID of the bucket — used for alias records. |

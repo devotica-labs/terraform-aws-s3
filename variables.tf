@@ -31,6 +31,20 @@ variable "bucket_key_enabled" {
 }
 
 # ---------------------------------------------------------------------------
+# OBJECT OWNERSHIP — ACLs disabled by default
+# ---------------------------------------------------------------------------
+
+variable "object_ownership" {
+  type        = string
+  description = "Object ownership rule. BucketOwnerEnforced disables ACLs (recommended). Set BucketOwnerPreferred or ObjectWriter only for legacy cross-account ACL workflows."
+  default     = "BucketOwnerEnforced"
+  validation {
+    condition     = contains(["BucketOwnerEnforced", "BucketOwnerPreferred", "ObjectWriter"], var.object_ownership)
+    error_message = "object_ownership must be BucketOwnerEnforced, BucketOwnerPreferred, or ObjectWriter."
+  }
+}
+
+# ---------------------------------------------------------------------------
 # VERSIONING
 # ---------------------------------------------------------------------------
 
