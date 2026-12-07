@@ -3,6 +3,13 @@
 Managed by [release-please](https://github.com/googleapis/release-please).
 Do not edit manually — use Conventional Commits in PR titles.
 
+## [1.3.0](https://github.com/devotica-labs/terraform-aws-s3/compare/v1.2.1...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* **s3:** enterprise-grade security hardening v1.3.0 ([867956f](https://github.com/devotica-labs/terraform-aws-s3/commit/867956f889371136e61424d4e5a4bf029808f193))
+
 ## [1.3.0] - 2026-12-07
 
 > Numbered 1.3.0 rather than 1.1.0: 1.1.0 and 1.2.x are already released.
