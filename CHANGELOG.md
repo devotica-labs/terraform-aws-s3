@@ -7,7 +7,7 @@ Do not edit manually — use Conventional Commits in PR titles.
 
 > Numbered 1.3.0 rather than 1.1.0: 1.1.0 and 1.2.x are already released.
 
-### Added (Kumar Abhinav review — Priority Fix)
+### Added (security review, priority fix)
 - **BucketOwnerEnforced**: New aws_s3_bucket_ownership_controls resource
   disables ACLs by default. Control via object_ownership variable
   (BucketOwnerEnforced / BucketOwnerPreferred / ObjectWriter).
