@@ -231,7 +231,7 @@ module "s3_bucket" {
 | <a name="output_bucket_hosted_zone_id"></a> [bucket\_hosted\_zone\_id](#output\_bucket\_hosted\_zone\_id) | Route 53 hosted zone ID of the bucket — used for alias records. |
 | <a name="output_bucket_id"></a> [bucket\_id](#output\_bucket\_id) | Name (ID) of the S3 bucket. |
 | <a name="output_bucket_region"></a> [bucket\_region](#output\_bucket\_region) | AWS region where the bucket resides. |
-| <a name="output_bucket_regional_domain_name"></a> [bucket\_regional\_domain\_name](#output\_bucket\_regional\_domain\_name) | Bucket regional domain name — e.g. bucket.s3.ap-south-1.amazonaws.com. |
+| <a name="output_bucket_regional_domain_name"></a> [bucket\_regional\_domain\_name](#output\_bucket\_regional\_domain\_name) | Bucket regional domain name — e.g. bucket.s3.<region>.amazonaws.com. |
 | <a name="output_replication_role_arn"></a> [replication\_role\_arn](#output\_replication\_role\_arn) | ARN of the IAM role used for cross-region replication. Empty when replication\_enabled = false. |
 <!-- END_TF_DOCS -->
 
