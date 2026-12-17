@@ -54,7 +54,7 @@ module "s3_bucket" {
   force_destroy               = false
 
   tags = {
-    Environment = "production"
+    Environment = "prod"
     Project     = "terraform-aws-s3"
     Owner       = "platform@devotica.com"
     CostCenter  = "PLATFORM-OSS"

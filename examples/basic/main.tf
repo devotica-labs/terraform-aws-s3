@@ -32,7 +32,7 @@ module "s3_bucket" {
   kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-xxxxxxxx"
 
   tags = {
-    Environment = "example"
+    Environment = "dev"
     Project     = "terraform-aws-s3"
     Owner       = "platform@devotica.com"
     CostCenter  = "PLATFORM-OSS"
