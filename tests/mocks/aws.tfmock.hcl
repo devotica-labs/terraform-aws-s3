@@ -5,8 +5,8 @@ mock_resource "aws_s3_bucket" {
     id                          = "mock-bucket"
     arn                         = "arn:aws:s3:::mock-bucket"
     bucket_domain_name          = "mock-bucket.s3.amazonaws.com"
-    bucket_regional_domain_name = "mock-bucket.s3.ap-south-1.amazonaws.com"
-    region                      = "ap-south-1"
+    bucket_regional_domain_name = "mock-bucket.s3.xx-example-1.amazonaws.com"
+    region                      = "xx-example-1"
   }
 }
 mock_resource "aws_s3_bucket_versioning" {

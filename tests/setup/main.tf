@@ -20,7 +20,7 @@ resource "aws_kms_key" "this" {
   deletion_window_in_days = 7
 
   tags = {
-    Environment = "integration-test"
+    Environment = "dev"
     Ephemeral   = "true"
   }
 }

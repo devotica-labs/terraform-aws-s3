@@ -2,19 +2,20 @@
 
 mock_provider "aws" {
   mock_data "aws_caller_identity" {
-    defaults = { account_id = "123456789012" }
+    defaults = { account_id = "111122223333" }
   }
   mock_data "aws_partition" {
     defaults = { partition = "aws" }
   }
   mock_data "aws_region" {
-    defaults = { name = "ap-south-1" }
+    defaults = { name = "xx-example-1" }
   }
 }
 
 variables {
   name        = "contract-test"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-contract"
+  kms_key_arn = "arn:aws:kms:xx-example-1:111122223333:key/mrk-contract"
+  tags        = { Environment = "dev" }
 }
 
 # Contract: bucket is planned
