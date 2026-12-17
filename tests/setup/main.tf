@@ -15,6 +15,7 @@ terraform {
 }
 
 resource "aws_kms_key" "this" {
+  #checkov:skip=CKV2_AWS_64:Ephemeral integration-test key; the AWS default key policy (account root) is intended and the key is deleted after the test.
   description             = "terraform-aws-s3 integration test key (ephemeral)"
   enable_key_rotation     = true
   deletion_window_in_days = 7
