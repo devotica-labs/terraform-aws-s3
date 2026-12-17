@@ -29,7 +29,7 @@ module "s3_bucket" {
   source = "../.."
 
   name        = "my-company-prod-documents"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-xxxxxxxx"
+  kms_key_arn = "arn:aws:kms:ap-south-1:111122223333:key/mrk-xxxxxxxx"
 
   versioning_enabled             = true
   mfa_delete                     = false
@@ -43,7 +43,7 @@ module "s3_bucket" {
 
   replication_enabled                 = true
   replication_destination_bucket_arn  = "arn:aws:s3:::my-company-dr-documents"
-  replication_destination_kms_key_arn = "arn:aws:kms:ap-south-2:123456789012:key/mrk-yyyyyyyy"
+  replication_destination_kms_key_arn = "arn:aws:kms:ap-south-2:111122223333:key/mrk-yyyyyyyy"
 
   object_lock_enabled = false
   object_lock_mode    = "GOVERNANCE"
@@ -56,7 +56,7 @@ module "s3_bucket" {
   tags = {
     Environment = "prod"
     Project     = "terraform-aws-s3"
-    Owner       = "platform@devotica.com"
+    Owner       = "platform@example.com"
     CostCenter  = "PLATFORM-OSS"
     ManagedBy   = "terraform"
     Repo        = "https://github.com/devotica-labs/terraform-aws-s3"
