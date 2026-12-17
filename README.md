@@ -33,6 +33,17 @@ Part of the [Devotica Terraform module catalog](https://registry.terraform.io/mo
 | Versioning | ✅ Enabled | RBI audit trail, SOC 2 CC6.1 |
 | force_destroy | ❌ false | Data protection — never deletable by accident |
 
+### Hard stops (`terraform plan` fails)
+
+- **`tags`** must include `Environment` set to `dev`, `stage` or `prod`.
+- **`kms_key_arn`** must be a KMS key ARN; any AWS partition is accepted (`arn:aws:kms:`, `arn:aws-us-gov:kms:`, `arn:aws-cn:kms:`).
+
+Public access blocking, SSE-KMS and the TLS-only bucket policy are hardcoded and cannot be turned off. `check "acls_disabled"` stays advisory: it warns when `object_ownership` re-enables ACLs.
+
+## Upgrading (breaking changes)
+
+- Add `Environment = "dev"`, `"stage"` or `"prod"` to `tags` (`"production"` becomes `"prod"`, `"example"` becomes `"dev"`). A missing or other value fails plan.
+
 <!-- BEGIN_TF_DOCS -->
 
 
@@ -72,12 +83,12 @@ module "s3_bucket" {
   source = "../.."
 
   name        = "my-company-documents"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-xxxxxxxx"
+  kms_key_arn = "arn:aws:kms:ap-south-1:111122223333:key/mrk-xxxxxxxx"
 
   tags = {
-    Environment = "example"
+    Environment = "dev"
     Project     = "terraform-aws-s3"
-    Owner       = "platform@devotica.com"
+    Owner       = "platform@example.com"
     CostCenter  = "PLATFORM-OSS"
     ManagedBy   = "terraform"
     Repo        = "https://github.com/devotica-labs/terraform-aws-s3"
@@ -119,7 +130,7 @@ module "s3_bucket" {
   source = "../.."
 
   name        = "my-company-prod-documents"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-xxxxxxxx"
+  kms_key_arn = "arn:aws:kms:ap-south-1:111122223333:key/mrk-xxxxxxxx"
 
   versioning_enabled             = true
   mfa_delete                     = false
@@ -133,7 +144,7 @@ module "s3_bucket" {
 
   replication_enabled                 = true
   replication_destination_bucket_arn  = "arn:aws:s3:::my-company-dr-documents"
-  replication_destination_kms_key_arn = "arn:aws:kms:ap-south-2:123456789012:key/mrk-yyyyyyyy"
+  replication_destination_kms_key_arn = "arn:aws:kms:ap-south-2:111122223333:key/mrk-yyyyyyyy"
 
   object_lock_enabled = false
   object_lock_mode    = "GOVERNANCE"
@@ -144,9 +155,9 @@ module "s3_bucket" {
   force_destroy               = false
 
   tags = {
-    Environment = "production"
+    Environment = "prod"
     Project     = "terraform-aws-s3"
-    Owner       = "platform@devotica.com"
+    Owner       = "platform@example.com"
     CostCenter  = "PLATFORM-OSS"
     ManagedBy   = "terraform"
     Repo        = "https://github.com/devotica-labs/terraform-aws-s3"
@@ -207,7 +218,7 @@ module "s3_bucket" {
 | <a name="input_replication_destination_bucket_arn"></a> [replication\_destination\_bucket\_arn](#input\_replication\_destination\_bucket\_arn) | ARN of the destination bucket for cross-region replication. | `string` | `""` | no |
 | <a name="input_replication_destination_kms_key_arn"></a> [replication\_destination\_kms\_key\_arn](#input\_replication\_destination\_kms\_key\_arn) | ARN of the KMS key in the destination region for encrypted replication. | `string` | `""` | no |
 | <a name="input_replication_enabled"></a> [replication\_enabled](#input\_replication\_enabled) | Enable cross-region replication to a DR bucket. Required for RBI data durability mandates in prod. | `bool` | `false` | no |
-| <a name="input_tags"></a> [tags](#input\_tags) | Map of tags applied to all resources. Merged with mandatory Devotica tags. | `map(string)` | `{}` | no |
+| <a name="input_tags"></a> [tags](#input\_tags) | Map of tags applied to all resources. Merged with mandatory Devotica tags. Must include `Environment` set to `dev`, `stage` or `prod`. | `map(string)` | `{}` | no |
 | <a name="input_transition_to_glacier_days"></a> [transition\_to\_glacier\_days](#input\_transition\_to\_glacier\_days) | Days before current objects transition to S3 Glacier Instant Retrieval. 0 disables transition. | `number` | `90` | no |
 | <a name="input_transition_to_ia_days"></a> [transition\_to\_ia\_days](#input\_transition\_to\_ia\_days) | Days before current objects transition to S3 Standard-IA. 0 disables transition. | `number` | `30` | no |
 | <a name="input_versioning_enabled"></a> [versioning\_enabled](#input\_versioning\_enabled) | Enable bucket versioning. Required for state buckets and audit-grade fintech storage. | `bool` | `true` | no |
@@ -220,7 +231,7 @@ module "s3_bucket" {
 | <a name="output_bucket_hosted_zone_id"></a> [bucket\_hosted\_zone\_id](#output\_bucket\_hosted\_zone\_id) | Route 53 hosted zone ID of the bucket — used for alias records. |
 | <a name="output_bucket_id"></a> [bucket\_id](#output\_bucket\_id) | Name (ID) of the S3 bucket. |
 | <a name="output_bucket_region"></a> [bucket\_region](#output\_bucket\_region) | AWS region where the bucket resides. |
-| <a name="output_bucket_regional_domain_name"></a> [bucket\_regional\_domain\_name](#output\_bucket\_regional\_domain\_name) | Bucket regional domain name — e.g. bucket.s3.ap-south-1.amazonaws.com. |
+| <a name="output_bucket_regional_domain_name"></a> [bucket\_regional\_domain\_name](#output\_bucket\_regional\_domain\_name) | Bucket regional domain name — e.g. bucket.s3.<region>.amazonaws.com. |
 | <a name="output_replication_role_arn"></a> [replication\_role\_arn](#output\_replication\_role\_arn) | ARN of the IAM role used for cross-region replication. Empty when replication\_enabled = false. |
 <!-- END_TF_DOCS -->
 

@@ -8,7 +8,8 @@ mock_provider "aws" {
 
 variables {
   name        = "test-bucket"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-test"
+  kms_key_arn = "arn:aws:kms:xx-example-1:111122223333:key/mrk-test"
+  tags        = { Environment = "dev" }
 }
 
 # Test 1: Bucket created with correct name
@@ -54,7 +55,7 @@ run "kms_encryption" {
   assert {
     condition = tolist(
       aws_s3_bucket_server_side_encryption_configuration.this.rule
-    )[0].apply_server_side_encryption_by_default[0].kms_master_key_id == "arn:aws:kms:ap-south-1:123456789012:key/mrk-test"
+    )[0].apply_server_side_encryption_by_default[0].kms_master_key_id == "arn:aws:kms:xx-example-1:111122223333:key/mrk-test"
     error_message = "KMS key ARN must match var.kms_key_arn"
   }
 }
@@ -144,9 +145,10 @@ run "module_tags_cannot_be_overridden" {
   command = plan
   variables {
     tags = {
-      ManagedBy = "attacker"
-      Module    = "attacker"
-      custom    = "my-value"
+      Environment = "dev"
+      ManagedBy   = "attacker"
+      Module      = "attacker"
+      custom      = "my-value"
     }
   }
   assert {
@@ -210,5 +212,102 @@ run "bucket_policy_enforces_tls_1_2" {
       ])
     ])
     error_message = "DenyWeakTLS must deny s3:TlsVersion NumericLessThan 1.2."
+  }
+}
+
+# ---------------------------------------------------------------------------
+# kms_key_arn — any AWS partition
+# ---------------------------------------------------------------------------
+run "kms_key_arn_gov_partition_allowed" {
+  command = plan
+  variables {
+    kms_key_arn = "arn:aws-us-gov:kms:xx-example-1:111122223333:key/mrk-test"
+  }
+  assert {
+    condition = tolist(
+      aws_s3_bucket_server_side_encryption_configuration.this.rule
+    )[0].apply_server_side_encryption_by_default[0].kms_master_key_id == "arn:aws-us-gov:kms:xx-example-1:111122223333:key/mrk-test"
+    error_message = "An arn:aws-us-gov:kms: key must be accepted."
+  }
+}
+
+run "kms_key_arn_cn_partition_allowed" {
+  command = plan
+  variables {
+    kms_key_arn = "arn:aws-cn:kms:xx-example-1:111122223333:key/mrk-test"
+  }
+  assert {
+    condition = tolist(
+      aws_s3_bucket_server_side_encryption_configuration.this.rule
+    )[0].apply_server_side_encryption_by_default[0].kms_master_key_id == "arn:aws-cn:kms:xx-example-1:111122223333:key/mrk-test"
+    error_message = "An arn:aws-cn:kms: key must be accepted."
+  }
+}
+
+run "reject_kms_key_arn_other_service" {
+  command = plan
+  variables {
+    kms_key_arn = "arn:aws:iam::111122223333:role/example-role"
+  }
+  expect_failures = [var.kms_key_arn]
+}
+
+run "reject_kms_key_arn_bare_key_id" {
+  command = plan
+  variables {
+    kms_key_arn = "mrk-test"
+  }
+  expect_failures = [var.kms_key_arn]
+}
+
+# ---------------------------------------------------------------------------
+# Environment tag — validation on var.tags
+# ---------------------------------------------------------------------------
+run "reject_environment_production" {
+  command = plan
+  variables {
+    tags = { Environment = "production" }
+  }
+  expect_failures = [var.tags]
+}
+
+run "reject_missing_environment_tag" {
+  command = plan
+  variables {
+    tags = { Project = "example" }
+  }
+  expect_failures = [var.tags]
+}
+
+run "environment_dev_allowed" {
+  command = plan
+  variables {
+    tags = { Environment = "dev" }
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["Environment"] == "dev"
+    error_message = "Environment = dev must be accepted and applied."
+  }
+}
+
+run "environment_stage_allowed" {
+  command = plan
+  variables {
+    tags = { Environment = "stage" }
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["Environment"] == "stage"
+    error_message = "Environment = stage must be accepted and applied."
+  }
+}
+
+run "environment_prod_allowed" {
+  command = plan
+  variables {
+    tags = { Environment = "prod" }
+  }
+  assert {
+    condition     = aws_s3_bucket.this.tags["Environment"] == "prod"
+    error_message = "Environment = prod must be accepted and applied."
   }
 }

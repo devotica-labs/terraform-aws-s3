@@ -19,8 +19,8 @@ variable "kms_key_arn" {
   description = "ARN of the KMS key to use for SSE-KMS encryption. Required — no plaintext S3 in fintech."
   type        = string
   validation {
-    condition     = can(regex("^arn:aws:kms:", var.kms_key_arn))
-    error_message = "kms_key_arn must be a valid KMS key ARN starting with arn:aws:kms:"
+    condition     = can(regex("^arn:aws[a-z-]*:kms:", var.kms_key_arn))
+    error_message = "kms_key_arn must be a KMS key ARN (arn:<partition>:kms:...), e.g. arn:aws:kms:<region>:111122223333:key/<key-id>."
   }
 }
 
@@ -209,9 +209,16 @@ variable "force_destroy" {
 # ---------------------------------------------------------------------------
 
 variable "tags" {
-  description = "Map of tags applied to all resources. Merged with mandatory Devotica tags."
+  description = "Map of tags applied to all resources. Merged with mandatory Devotica tags. Must include `Environment` set to `dev`, `stage` or `prod`."
   type        = map(string)
   default     = {}
+
+  validation {
+    # A missing tag looks up as null; coalesce turns it into a value that fails the
+    # check (contains() refuses a null argument outright).
+    condition     = contains(["dev", "stage", "prod"], coalesce(lookup(var.tags, "Environment", null), "<missing>"))
+    error_message = "tags must include Environment set to \"dev\", \"stage\" or \"prod\" (for example tags = { Environment = \"prod\" })."
+  }
 }
 
 # ---------------------------------------------------------------------------

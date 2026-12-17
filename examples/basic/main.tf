@@ -29,12 +29,12 @@ module "s3_bucket" {
   source = "../.."
 
   name        = "my-company-documents"
-  kms_key_arn = "arn:aws:kms:ap-south-1:123456789012:key/mrk-xxxxxxxx"
+  kms_key_arn = "arn:aws:kms:ap-south-1:111122223333:key/mrk-xxxxxxxx"
 
   tags = {
-    Environment = "example"
+    Environment = "dev"
     Project     = "terraform-aws-s3"
-    Owner       = "platform@devotica.com"
+    Owner       = "platform@example.com"
     CostCenter  = "PLATFORM-OSS"
     ManagedBy   = "terraform"
     Repo        = "https://github.com/devotica-labs/terraform-aws-s3"

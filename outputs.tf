@@ -14,7 +14,7 @@ output "bucket_domain_name" {
 }
 
 output "bucket_regional_domain_name" {
-  description = "Bucket regional domain name — e.g. bucket.s3.ap-south-1.amazonaws.com."
+  description = "Bucket regional domain name — e.g. bucket.s3.<region>.amazonaws.com."
   value       = aws_s3_bucket.this.bucket_regional_domain_name
 }
 

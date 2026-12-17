@@ -1,19 +1,18 @@
 # Integration tests — apply + assert + destroy.
 # Requires real AWS credentials. Triggered via workflow_dispatch on integration.yml.
-# Run manually: terraform test -filter=tests/integration.tftest.hcl
+# The region comes from the AWS_REGION environment variable.
+# Run manually: AWS_REGION=<region> terraform test -filter=tests/integration.tftest.hcl
 #
 # No account ID, ARN or resource name is hardcoded: the "setup" run creates an
 # ephemeral KMS key (tests/setup) and the bucket name is derived from it.
 # Values that depend on the account are passed per run, never at file level.
 
-provider "aws" {
-  region = "ap-south-1"
-}
+provider "aws" {}
 
 variables {
   force_destroy = true # allow cleanup after test
   tags = {
-    Environment = "integration-test"
+    Environment = "dev"
     Ephemeral   = "true"
   }
 }
