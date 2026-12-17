@@ -25,7 +25,7 @@ good_pab := {
 
 good_enc := {"rule": [{
 	"bucket_key_enabled": true,
-	"apply_server_side_encryption_by_default": [{"sse_algorithm": "aws:kms", "kms_master_key_id": "arn:aws:kms:ap-south-1:111122223333:key/mock"}],
+	"apply_server_side_encryption_by_default": [{"sse_algorithm": "aws:kms", "kms_master_key_id": "arn:aws:kms:xx-example-1:111122223333:key/mock"}],
 }]}
 
 good_ver := {"versioning_configuration": [{"status": "Enabled", "mfa_delete": "Disabled"}]}
