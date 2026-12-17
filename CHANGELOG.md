@@ -3,6 +3,31 @@
 Managed by [release-please](https://github.com/googleapis/release-please).
 Do not edit manually — use Conventional Commits in PR titles.
 
+## [2.0.0](https://github.com/devotica-labs/terraform-aws-s3/compare/v1.2.1...v2.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* tags must include Environment set to dev, stage or prod.
+* tags must include Environment set to "dev", "stage" or "prod" ("production" becomes "prod", "example" becomes "dev"); a missing or other Environment tag fails plan.
+
+### Features
+
+* require the Environment tag; accept KMS ARNs in any partition ([46c83bd](https://github.com/devotica-labs/terraform-aws-s3/commit/46c83bd11bf5a60bd52657eb7d65a20fce66e815))
+* **s3:** enterprise-grade security hardening v1.3.0 ([867956f](https://github.com/devotica-labs/terraform-aws-s3/commit/867956f889371136e61424d4e5a4bf029808f193))
+
+
+### Bug Fixes
+
+* make the S3 policy correct on real plan JSON; add the Environment rule ([2522c67](https://github.com/devotica-labs/terraform-aws-s3/commit/2522c677a83aa9be290a5d812789d112984ecabf))
+* **s3:** remove real account ID and key ARN from integration test ([29131e8](https://github.com/devotica-labs/terraform-aws-s3/commit/29131e81e135fc0f271c768f6fd07aae94cfe122))
+* **s3:** remove real account ID and key ARN from integration test ([5eba9e4](https://github.com/devotica-labs/terraform-aws-s3/commit/5eba9e4a0fdab670405cb9e50ab2d74491efaa13))
+
+
+### Miscellaneous Chores
+
+* release as 2.0.0 ([03fe6fd](https://github.com/devotica-labs/terraform-aws-s3/commit/03fe6fde7f1021e17353a0cdb963b1264857d88b))
+
 ## [1.2.1](https://github.com/devotica-labs/terraform-aws-s3/compare/v1.2.0...v1.2.1) (2026-06-24)
 
 
